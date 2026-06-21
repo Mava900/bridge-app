@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge App — B.C. Culbertson</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.27.4/babel.min.js"></script>
+<style>
+:root {
+  --paper:#f7f4ec; --paper-deep:#efeadd; --ink:#1a1a1a; --ink-soft:#4a4a4a;
+  --ink-faint:#8a8378; --felt:#1f3a2e; --felt-soft:#2d4d3e; --gold:#b08d3f;
+  --burgundy:#7a2e3a; --line:#d4cdb8; --line-soft:#e5dfcd;
+  --success:#4a6b3a; --error:#8b3a3a; --red:#8b1a1a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:'Inter',-apple-system,sans-serif;font-size:15px;line-height:1.55;min-height:100vh;}
+
+/* NAV TABS */
+.app-nav{display:flex;background:var(--felt);border-bottom:2px solid var(--gold);}
+.nav-tab{flex:1;padding:14px 8px;text-align:center;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);border:none;background:none;font-family:'Inter',sans-serif;transition:all .15s;}
+.nav-tab:hover{color:rgba(255,255,255,.85);}
+.nav-tab.active{color:#fff;background:rgba(255,255,255,.1);border-bottom:2px solid var(--gold);margin-bottom:-2px;}
+
+/* SHARED */
+.container{max-width:980px;margin:0 auto;padding:40px 24px 80px;}
+@media(max-width:640px){.container{padding:24px 16px 80px;}}
+.serif{font-family:'Cormorant Garamond',Georgia,serif;}
+.card{background:#fffdf7;border:1px solid var(--line);border-radius:2px;padding:28px;margin-bottom:20px;box-shadow:0 8px 24px -16px rgba(31,58,46,.12);}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:500;color:var(--felt);margin-bottom:4px;}
+.card-sub{font-size:13px;color:var(--ink-faint);margin-bottom:20px;font-style:italic;font-family:'Cormorant Garamond',serif;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--felt);background:var(--felt);color:var(--paper);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-radius:2px;cursor:pointer;transition:all .15s;}
+.btn:hover:not(:disabled){background:var(--felt-soft);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn.sec{background:transparent;color:var(--felt);border-color:var(--line);}
+.btn.sec:hover:not(:disabled){background:var(--paper-deep);border-color:var(--felt);}
+.btn.danger{background:transparent;color:var(--burgundy);border-color:var(--line);}
+.btn.danger:hover:not(:disabled){background:var(--paper-deep);border-color:var(--burgundy);}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+label.field{display:block;margin-bottom:16px;}
+label.field>.lbl{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;}
+label.field>.hint{font-size:12px;color:var(--ink-faint);margin-top:5px;line-height:1.4;font-style:italic;font-family:'Cormorant Garamond',serif;}
+input[type=text],input[type=password]{width:100%;padding:10px 13px;border:1px solid var(--line);background:var(--paper);border-radius:2px;font-size:14px;font-family:'Inter',sans-serif;color:var(--ink);transition:border-color .15s;}
+input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--felt);background:#fff;}
+.status{padding:13px 17px;border-radius:2px;font-size:13px;border:1px solid var(--line);background:var(--paper);margin-top:14px;line-height:1.5;}
+.status.err{border-color:var(--error);background:#fdf3f2;color:var(--error);}
+.status.ok{border-color:var(--success);background:#f3f8ef;color:var(--success);}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;background:var(--paper-deep);border:1px solid var(--line);border-radius:100px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--success);}
+.pill.disconnected .dot{background:var(--ink-faint);}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:10px;flex-wrap:wrap;}
+
+/* GENERATOR */
+.tree-node{padding:5px 0;}
+.tree-row{display:flex;align-items:center;gap:9px;padding:4px 7px;border-radius:2px;cursor:pointer;user-select:none;transition:background .1s;}
+.tree-row:hover{background:var(--paper-deep);}
+.tree-row .arrow{width:13px;color:var(--ink-faint);font-size:10px;transition:transform .15s;}
+.tree-row .arrow.open{transform:rotate(90deg);}
+.tree-row .name{font-weight:500;}
+.tree-row .count{font-size:11px;color:var(--ink-faint);margin-left:3px;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.tree-children{margin-left:18px;border-left:1px solid var(--line-soft);padding-left:13px;}
+.chk{width:15px;height:15px;border:1.5px solid var(--ink-faint);border-radius:2px;background:var(--paper);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .15s;}
+.chk.checked{background:var(--felt);border-color:var(--felt);}
+.chk.partial{background:var(--paper);border-color:var(--felt);}
+.chk.checked::after{content:'';width:7px;height:3px;border-left:2px solid var(--paper);border-bottom:2px solid var(--paper);transform:rotate(-45deg) translate(1px,-1px);}
+.chk.partial::after{content:'';width:6px;height:2px;background:var(--felt);}
+.games-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:7px;}
+@media(max-width:480px){.games-grid{grid-template-columns:repeat(2,1fr);}}
+.game-btn{padding:16px 7px;border:1px solid var(--line);background:var(--paper);border-radius:2px;cursor:pointer;font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:500;color:var(--ink-soft);text-align:center;transition:all .15s;}
+.game-btn:hover{border-color:var(--felt);color:var(--felt);}
+.game-btn.active{background:var(--felt);border-color:var(--felt);color:var(--paper);}
+.game-btn .lbl-sub{display:block;font-size:10px;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:1px;}
+.progress{background:var(--paper);border:1px solid var(--line);padding:14px 18px;border-radius:2px;margin-top:14px;font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-size:12px;max-height:220px;overflow-y:auto;}
+.progress .line{padding:2px 0;color:var(--ink-soft);}
+.progress .line.done{color:var(--success);}
+.progress .line.error{color:var(--error);}
+.empty-state{text-align:center;padding:44px 22px;color:var(--ink-faint);}
+.empty-state .icon{font-size:44px;color:var(--line);margin-bottom:10px;}
+details summary{cursor:pointer;padding:7px 0;color:var(--felt);font-size:13px;font-weight:500;user-select:none;}
+details summary:hover{color:var(--felt-soft);}
+details[open] summary{margin-bottom:7px;}
+.footnote{text-align:center;margin-top:44px;font-style:italic;font-family:'Cormorant Garamond',serif;color:var(--ink-faint);font-size:14px;}
+
+/* ===== LESSEN TAB ===== */
+.lessen-wrap{max-width:500px;margin:0 auto;padding:20px 16px 100px;}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--line);border-radius:4px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#fffdf7;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--felt);background:var(--paper-deep);}
+.upload-zone .icon{font-size:36px;margin-bottom:10px;color:var(--ink-faint);}
+.upload-zone p{font-size:14px;color:var(--ink-soft);margin-bottom:8px;}
+.upload-zone .hint{font-size:12px;color:var(--ink-faint);}
+
+/* Spel list */
+.spel-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.spel-item{background:#fffdf7;border:1px solid var(--line);border-radius:3px;padding:14px 16px;cursor:pointer;transition:all .15s;}
+.spel-item:hover{border-color:var(--felt);background:var(--paper-deep);}
+.spel-item .spel-nr{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px;}
+.spel-item .spel-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;color:var(--felt);}
+.spel-item .spel-contract{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+
+/* Quiz screen */
+.quiz-header{background:var(--felt);color:#fff;padding:14px 16px;position:sticky;top:42px;z-index:5;}
+.quiz-header .qh-top{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:3px;}
+.quiz-header .qh-title{font-family:'Cormorant Garamond',serif;font-size:18px;}
+.quiz-progress{height:3px;background:rgba(255,255,255,.2);margin-top:8px;border-radius:2px;}
+.quiz-progress-bar{height:100%;background:var(--gold);border-radius:2px;transition:width .3s;}
+
+/* Hand diagram */
+.hand-diagram{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:6px;padding:16px;background:#fffdf7;border:1px solid var(--line);border-radius:3px;margin:12px 0;}
+.hand-cell{text-align:center;}
+.hand-dir{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px;}
+.hand-cards{font-size:13px;line-height:1.7;}
+.hand-cards .suit-row{display:flex;justify-content:center;gap:3px;align-items:baseline;}
+.hand-cards .suit-sym{font-size:13px;font-weight:700;width:15px;flex-shrink:0;}
+.hand-cards .suit-ranks{font-size:13px;}
+.hand-center{display:flex;align-items:center;justify-content:center;}
+.contract-badge{background:var(--felt);color:#fff;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;text-align:center;line-height:1.2;}
+.hand-blind{background:repeating-linear-gradient(45deg,#e8e3d8 0px,#e8e3d8 4px,#f0ebe0 4px,#f0ebe0 8px);border-radius:3px;padding:8px;text-align:center;font-size:11px;color:var(--ink-faint);font-style:italic;}
+
+/* Trick table */
+.trick-table{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:6px;background:#fff;border:1px solid var(--line);border-radius:3px;padding:12px;margin:10px 0;min-height:120px;}
+.trick-cell{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.trick-dir-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink-faint);}
+.trick-card{font-size:22px;font-weight:700;min-height:32px;display:flex;align-items:center;justify-content:center;}
+.trick-card.winner{background:var(--gold);color:#fff;border-radius:4px;padding:2px 7px;}
+.trick-card.played{opacity:.35;}
+
+/* Bidding table */
+.bid-table{width:100%;border-collapse:collapse;margin:10px 0;}
+.bid-table th{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);padding:6px 4px;text-align:center;border-bottom:1px solid var(--line);}
+.bid-table td{padding:5px 4px;text-align:center;font-size:15px;font-weight:600;}
+.bid-current{background:rgba(31,58,46,.08);border-radius:3px;}
+
+/* Bidding keyboard */
+.bid-keyboard{background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:10px;}
+.bid-kb-suits{display:grid;grid-template-columns:repeat(5,1fr);}
+.bid-kb-row{display:grid;grid-template-columns:repeat(7,1fr);}
+.bid-kb-btn{padding:12px 4px;border:none;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:#fff;cursor:pointer;font-size:15px;font-weight:700;text-align:center;transition:background .1s;font-family:'Inter',sans-serif;}
+.bid-kb-btn:last-child{border-right:none;}
+.bid-kb-btn:hover{background:var(--paper-deep);}
+.bid-kb-btn.disabled{opacity:.25;cursor:not-allowed;background:#f5f5f5;}
+.bid-kb-special{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line-soft);}
+.bid-kb-special .bid-kb-btn{font-size:13px;padding:11px;}
+
+/* Play keyboard — your cards */
+.play-your-cards{display:flex;flex-wrap:wrap;gap:7px;padding:10px 0;}
+.play-card-btn{padding:10px 13px;border:1.5px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;font-size:18px;font-weight:700;transition:all .15s;font-family:'Inter',sans-serif;}
+.play-card-btn:hover{border-color:var(--felt);background:var(--paper-deep);}
+.play-card-btn.played{opacity:.25;text-decoration:line-through;cursor:not-allowed;}
+
+/* Question box */
+.question-box{background:var(--paper-deep);border-left:3px solid var(--felt);padding:13px 15px;border-radius:0 3px 3px 0;margin:12px 0;}
+.question-box .q-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--felt);margin-bottom:5px;}
+.question-box .q-text{font-size:15px;color:var(--ink);}
+
+/* Feedback */
+.feedback-correct{background:#f0f9eb;border:1px solid #7bb86f;border-radius:3px;padding:12px 14px;margin:10px 0;}
+.feedback-wrong{background:#fdf0f0;border:1px solid #e07070;border-radius:3px;padding:12px 14px;margin:10px 0;}
+.feedback-info{background:#f4f0e8;border:1px solid var(--line);border-radius:3px;padding:12px 14px;margin:10px 0;}
+.fb-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+.feedback-correct .fb-label{color:var(--success);}
+.feedback-wrong .fb-label{color:var(--error);}
+.feedback-info .fb-label{color:var(--felt);}
+.fb-text{font-size:14px;line-height:1.6;color:var(--ink-soft);}
+
+/* Dummy hand display */
+.dummy-hand{background:#fff;border:1px solid var(--line);border-radius:3px;padding:12px;margin:10px 0;}
+.dummy-title{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px;}
+.dummy-suits{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+.dummy-suit{display:flex;align-items:baseline;gap:4px;}
+.dummy-suit-sym{font-size:16px;font-weight:700;}
+.dummy-suit-ranks{font-size:14px;font-weight:600;letter-spacing:.05em;}
+
+/* Nav bottom */
+.quiz-bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;z-index:10;}
+
+/* Score summary */
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.score-cell{background:#fffdf7;border:1px solid var(--line);border-radius:3px;padding:14px;text-align:center;}
+.score-cell .sc-num{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:500;color:var(--felt);}
+.score-cell .sc-lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useCallback, useRef, useMemo, useReducer } = React;
+
+// ===================================================
+// PBN PARSER
+// ===================================================
+function parsePbn(text) {
+  const boards = [];
+  const parts = text.split(/(?=\[Board\s+")/).filter(p => p.trim());
+  for (const part of parts) {
+    const tags = {};
+    const tagRegex = /\[(\w+)\s+"([^"]*)"\]/g;
+    let m;
+    while ((m = tagRegex.exec(part)) !== null) tags[m[1]] = m[2];
+    if (!tags.Deal) continue;
+
+    // Notes
+    const notes = {};
+    const noteRegex = /\[Note\s+"(\d+):([^"]*)"\]/g;
+    while ((m = noteRegex.exec(part)) !== null) notes[parseInt(m[1])] = m[2];
+
+    // Auction
+    let auction = [], auctionDealer = tags.Dealer || 'W';
+    const auctionMatch = part.match(/\[Auction\s+"([NWES])"\]([\s\S]*?)(?=\n\[|\*\s*\n|\*\s*$)/);
+    if (auctionMatch) {
+      auctionDealer = auctionMatch[1];
+      const raw = auctionMatch[2].replace(/\{[^}]*\}/g, '').trim();
+      auction = raw.split(/\s+/).filter(b => b && b !== '*');
+    }
+
+    // Play + play comments
+    const playComments = {};
+    let play = [], playLeader = tags.Declarer ? getLHO(tags.Declarer) : 'W';
+    const playMatch = part.match(/\[Play\s+"([NWES])"\]([\s\S]*?)(?=\n\[|\*\s*\n|\*\s*$)/);
+    if (playMatch) {
+      playLeader = playMatch[1];
+      const rawPlay = playMatch[2];
+      const lines = rawPlay.split('\n');
+      let tIdx = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        const cards = ln.replace(/\{[^}]*\}/g,'').trim().split(/\s+/).filter(c => /^[SHDC][2-9AKQJT]$/i.test(c));
+        if (cards.length === 4) {
+          play.push(cards.map(c => c.toUpperCase()));
+          // Grab comment from this or next lines
+          const chunk = lines.slice(i, Math.min(i+3, lines.length)).join(' ');
+          const cm = chunk.match(/\{([^}]*)\}/);
+          if (cm) playComments[tIdx] = cm[1].trim();
+          tIdx++;
+        }
+      }
+    }
+
+    // Parse deal
+    const dealStr = tags.Deal || '';
+    const dm = dealStr.match(/^([NWES]):([\S]+)\s+([\S]+)\s+([\S]+)\s+([\S]+)$/);
+    let hands = { N:{S:[],H:[],D:[],C:[]}, W:{S:[],H:[],D:[],C:[]}, E:{S:[],H:[],D:[],C:[]}, S:{S:[],H:[],D:[],C:[]} };
+    if (dm) {
+      const start = dm[1];
+      const allDirs = 'NWES';
+      const si = allDirs.indexOf(start);
+      const order = (allDirs+allDirs).slice(si, si+4);
+      [dm[2],dm[3],dm[4],dm[5]].forEach((hs, i) => {
+        const dir = order[i];
+        hs.split('.').forEach((s, j) => {
+          hands[dir][['S','H','D','C'][j]] = s === '-' ? [] : s.toUpperCase().split('');
+        });
+      });
+    }
+
+    boards.push({
+      board: tags.Board || '?',
+      event: tags.Event || '',
+      hands, deal: tags.Deal,
+      declarer: tags.Declarer || 'S',
+      contract: tags.Contract || '',
+      vulnerable: tags.Vulnerable || 'None',
+      auction, auctionDealer,
+      play, playLeader, playComments, notes,
+      description: tags.Description || notes[0] || '',
+    });
+  }
+  return boards;
+}
+
+function getLHO(declarer) {
+  return { N:'E', E:'S', S:'W', W:'N' }[declarer];
+}
+function getDummy(declarer) {
+  return { N:'S', S:'N', E:'W', W:'E' }[declarer];
+}
+
+const SUIT_SYM = { S:'♠', H:'♥', D:'♦', C:'♣' };
+const SUIT_COL = { S:'#1a1a2e', H:'#8b1a1a', D:'#8b1a1a', C:'#1a1a2e' };
+const RANK_D = r => r === 'T' ? '10' : r;
+const DIR_NL = { N:'Noord', W:'West', E:'Oost', S:'Zuid' };
+
+function cardDisplay(code) {
+  if (!code || code.length < 2) return '';
+  return SUIT_SYM[code[0]] + RANK_D(code.slice(1));
+}
+
+function rankVal(r) { return '23456789TJQKA'.indexOf(r); }
+
+function trickWinner(cards, leader) {
+  const dirs = ['N','W','E','S'];
+  const li = dirs.indexOf(leader);
+  const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+  const led = cards[0][0];
+  let wi = 0, wr = rankVal(cards[0][1]);
+  for (let i = 1; i < 4; i++) {
+    if (cards[i][0] === led && rankVal(cards[i][1]) > wr) {
+      wi = i; wr = rankVal(cards[i][1]);
+    }
+  }
+  return order[wi];
+}
+
+function parseContract(c) {
+  if (!c) return { level:0, suit:'NT', display:'?' };
+  const m = c.match(/^(\d)([SHDCN]T?)(X{0,2})$/i);
+  if (!m) return { level:0, suit:'NT', display:c };
+  const suit = m[2].toUpperCase();
+  const sym = suit === 'NT' ? 'SA' : SUIT_SYM[suit];
+  return { level:parseInt(m[1]), suit, display: m[1]+sym+(m[3]||'') };
+}
+
+function bidDisplay(bid) {
+  if (!bid) return { text:'—', color:'#ccc' };
+  if (bid === 'Pass' || bid === 'Pas') return { text:'Pas', color:'#555' };
+  if (bid === 'X' || bid === 'Dbl') return { text:'X', color:'#8b1a1a' };
+  if (bid === 'XX' || bid === 'Rdbl') return { text:'XX', color:'#8b1a1a' };
+  const m = bid.match(/^(\d)([SHDCN]T?)$/i);
+  if (!m) return { text:bid, color:'#555' };
+  const suit = m[2].toUpperCase();
+  const sym = suit === 'NT' ? 'SA' : SUIT_SYM[suit];
+  const color = (suit === 'H' || suit === 'D') ? '#8b1a1a' : '#1a1a2e';
+  return { text: m[1]+sym, color };
+}
+
+// ===================================================
+// HAND COMPONENT
+// ===================================================
+function HandView({ dir, hand, blind, playedCards, highlight }) {
+  if (blind) return (
+    <div className="hand-blind">
+      <div style={{fontSize:22,marginBottom:4}}>🂠</div>
+      {DIR_NL[dir]}
+    </div>
+  );
+  return (
+    <div>
+      <div className="hand-dir">{DIR_NL[dir]}</div>
+      <div className="hand-cards">
+        {['S','H','D','C'].map(s => {
+          const cards = hand[s] || [];
+          return (
+            <div key={s} className="suit-row">
+              <span className="suit-sym" style={{color:SUIT_COL[s]}}>{SUIT_SYM[s]}</span>
+              <span className="suit-ranks" style={{color:SUIT_COL[s]}}>
+                {cards.length === 0 ? '—' : cards.map(r => {
+                  const code = s+r;
+                  const played = playedCards && playedCards.has(code);
+                  return (
+                    <span key={r} style={{
+                      opacity: played ? .3 : 1,
+                      textDecoration: played ? 'line-through' : 'none',
+                      marginRight:1
+                    }}>{RANK_D(r)}</span>
+                  );
+                })}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ===================================================
+// BIDDING KEYBOARD
+// ===================================================
+function BidKeyboard({ onBid, lastBid, disabled }) {
+  const levels = [1,2,3,4,5,6,7];
+  const suits = ['C','D','H','S','NT'];
+
+  function bidValue(bid) {
+    if (bid === 'Pas' || bid === 'X' || bid === 'XX') return -1;
+    const m = bid.match(/^(\d)([SHDCNT]+)$/);
+    if (!m) return -1;
+    const si = suits.indexOf(m[2]);
+    return (parseInt(m[1])-1)*5 + si;
+  }
+
+  function lastBidValue() {
+    if (!lastBid || lastBid === 'Pas' || lastBid === 'X' || lastBid === 'XX') {
+      // find last real bid in auction
+      return -1;
+    }
+    return bidValue(lastBid);
+  }
+
+  const minVal = lastBidValue();
+
+  return (
+    <div className="bid-keyboard">
+      {levels.map(level => (
+        <div key={level} className="bid-kb-row">
+          {suits.map(suit => {
+            const bidStr = `${level}${suit}`;
+            const val = bidValue(bidStr);
+            const tooLow = val <= minVal;
+            const sym = suit === 'NT' ? 'SA' : SUIT_SYM[suit];
+            const col = (suit === 'H' || suit === 'D') ? '#8b1a1a' : '#1a1a2e';
+            return (
+              <button
+                key={suit}
+                className={`bid-kb-btn ${tooLow || disabled ? 'disabled' : ''}`}
+                style={{color: tooLow ? '#ccc' : col}}
+                disabled={tooLow || disabled}
+                onClick={() => !tooLow && !disabled && onBid(bidStr)}
+              >
+                {level}{sym}
+              </button>
+            );
+          })}
+          {level === 1 && (
+            <>
+              <button className="bid-kb-btn" style={{color:'#555'}} disabled={disabled} onClick={() => !disabled && onBid('Pas')}>Pas</button>
+              <button className="bid-kb-btn" style={{color:'#8b1a1a'}} disabled={disabled} onClick={() => !disabled && onBid('X')}>X</button>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ===================================================
+// QUIZ ENGINE
+// ===================================================
+function QuizScreen({ board, onBack, onNext, hasNext }) {
+  const dummy = getDummy(board.declarer);
+  const leader = board.playLeader || getLHO(board.declarer);
+  const { suit: trumpSuit } = parseContract(board.contract);
+  const isTrump = trumpSuit !== 'NT';
+
+  // Determine who is "the user" — always South (declarer or defender based on contract)
+  // User plays as South throughout. If South is declarer, user leads from South+North(dummy).
+  // If South is defender, user plays South hand.
+  const userIsDeclarer = board.declarer === 'S' || board.declarer === 'N';
+  // Actually: user is always South. They bid as South in auction, play South's cards.
+  // Dummy is shown face-up after opening lead when user is declarer.
+
+  // PHASES: 'intro' | 'bidding' | 'opening_lead' | 'play' | 'done'
+  const [phase, setPhase] = useState('intro');
+
+  // Bidding state
+  const [auctionHistory, setAuctionHistory] = useState([]); // bids made so far in quiz
+  const [bidFeedback, setBidFeedback] = useState(null);
+  const [bidIdx, setBidIdx] = useState(0); // which bid in board.auction we're at
+
+  // Play state
+  const [tricksDone, setTricksDone] = useState([]); // array of {cards:[4], winner, leader, comment}
+  const [currentTrick, setCurrentTrick] = useState([]); // cards played in current trick [{dir, code}]
+  const [currentLeader, setCurrentLeader] = useState(leader);
+  const [playFeedback, setPlayFeedback] = useState(null);
+  const [playedSet, setPlayedSet] = useState(new Set());
+  const [awaitingNext, setAwaitingNext] = useState(false);
+  const [score, setScore] = useState({ correct:0, total:0 });
+
+  // Score tracking
+  const addScore = (correct) => setScore(s => ({ correct: s.correct+(correct?1:0), total: s.total+1 }));
+
+  // Which trick are we on
+  const trickIdx = tricksDone.length;
+  const expectedPlay = board.play[trickIdx] || [];
+
+  // Determine which position in trick array corresponds to South
+  function southCardInTrick(tIdx) {
+    const dirs = ['N','W','E','S'];
+    const ldr = tIdx === 0 ? leader : (tricksDone[tIdx-1]?.winner || leader);
+    const li = dirs.indexOf(ldr);
+    const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+    return order.indexOf('S');
+  }
+
+  // Auto-play non-South cards for current trick
+  function buildTrickWithAuto(southCode, tIdx) {
+    const dirs = ['N','W','E','S'];
+    const ldr = tIdx === 0 ? leader : (tricksDone[tIdx-1]?.winner || leader);
+    const li = dirs.indexOf(ldr);
+    const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+    const pbnTrick = board.play[tIdx] || [];
+    // pbnTrick is in order W N E S — map to leader-first order
+    const pbnOrder = ['W','N','E','S'];
+    const trickCards = order.map(dir => {
+      if (dir === 'S') return southCode;
+      const pi = pbnOrder.indexOf(dir);
+      return pbnTrick[pi] || '??';
+    });
+    return { order, cards: trickCards };
+  }
+
+  // Auction step
+  const southBidIdx = useMemo(() => {
+    const dirs = ['N','W','E','S'];
+    const di = dirs.indexOf(board.auctionDealer);
+    let i = 0;
+    while (((di + i) % 4) !== 3) i++; // South = index 3
+    return i; // South bids at position i, i+4, i+8, ...
+  }, [board.auctionDealer]);
+
+  const isUserBidTurn = useMemo(() => {
+    const dirs = ['N','W','E','S'];
+    const di = dirs.indexOf(board.auctionDealer);
+    return ((di + auctionHistory.length) % 4) === 3;
+  }, [auctionHistory, board.auctionDealer]);
+
+  const currentBidderDir = useMemo(() => {
+    const dirs = ['N','W','E','S'];
+    const di = dirs.indexOf(board.auctionDealer);
+    return dirs[(di + auctionHistory.length) % 4];
+  }, [auctionHistory, board.auctionDealer]);
+
+  function handleUserBid(bid) {
+    const expected = board.auction[auctionHistory.length];
+    const correct = bid === expected || 
+      (bid === 'Pas' && (expected === 'Pass' || expected === 'Pas')) ||
+      (bid === 'X' && (expected === 'X' || expected === 'Dbl'));
+    addScore(correct);
+    if (correct) {
+      setBidFeedback({ correct: true, msg: null });
+    } else {
+      const exp = bidDisplay(expected);
+      setBidFeedback({ correct: false, msg: `Het verwachte bod was ${exp.text}. Tik op "Verder" om door te gaan.` });
+    }
+    // Advance auction with correct bid
+    const newHistory = [...auctionHistory, expected || bid];
+    setAuctionHistory(newHistory);
+    setAwaitingNext(true);
+  }
+
+  function advanceAuction() {
+    setAwaitingNext(false);
+    setBidFeedback(null);
+    // Auto-play non-South bids
+    let hist = [...auctionHistory];
+    // Check if auction is done (3 consecutive passes after last real bid)
+    let autoHist = [...hist];
+    while (autoHist.length < board.auction.length) {
+      const nextDir = (() => {
+        const dirs = ['N','W','E','S'];
+        const di = dirs.indexOf(board.auctionDealer);
+        return dirs[(di + autoHist.length) % 4];
+      })();
+      if (nextDir === 'S') break; // stop at South's turn
+      autoHist.push(board.auction[autoHist.length]);
+    }
+    setAuctionHistory(autoHist);
+    if (autoHist.length >= board.auction.length) {
+      setPhase('opening_lead');
+    }
+  }
+
+  // Start auction — auto-advance past non-South bids at beginning
+  function startBidding() {
+    setPhase('bidding');
+    // auto bids before South's first turn
+    let autoHist = [];
+    while (autoHist.length < board.auction.length) {
+      const dirs = ['N','W','E','S'];
+      const di = dirs.indexOf(board.auctionDealer);
+      const nextDir = dirs[(di + autoHist.length) % 4];
+      if (nextDir === 'S') break;
+      autoHist.push(board.auction[autoHist.length]);
+    }
+    setAuctionHistory(autoHist);
+  }
+
+  function startPlay() {
+    setPhase('play');
+    setCurrentLeader(leader);
+    // Auto-play until South's turn in first trick
+    autoPlayToSouth([], leader, []);
+  }
+
+  function autoPlayToSouth(doneTricks, curLeader, curTrick) {
+    const dirs = ['N','W','E','S'];
+    const li = dirs.indexOf(curLeader);
+    const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+    const pos = curTrick.length; // how many played so far in this trick
+    if (pos >= 4) {
+      // Trick complete
+      const cards = curTrick.map(c => c.code);
+      const winner = trickWinner(cards, curLeader);
+      const comment = board.playComments[doneTricks.length] || null;
+      const newDone = [...doneTricks, { cards: curTrick, winner, leader: curLeader, comment }];
+      setTricksDone(newDone);
+      setCurrentTrick([]);
+      if (newDone.length >= board.play.length) {
+        setPhase('done'); return;
+      }
+      autoPlayToSouth(newDone, winner, []);
+      return;
+    }
+    const dir = order[pos];
+    if (dir === 'S') {
+      // South's turn — stop and wait
+      setTricksDone(doneTricks);
+      setCurrentTrick(curTrick);
+      setCurrentLeader(curLeader);
+      return;
+    }
+    // Auto-play this card
+    const pbnOrder = ['W','N','E','S'];
+    const tIdx = doneTricks.length;
+    const pbnTrick = board.play[tIdx] || [];
+    const pi = pbnOrder.indexOf(dir);
+    const code = pbnTrick[pi];
+    if (!code) { setTricksDone(doneTricks); setCurrentTrick(curTrick); setCurrentLeader(curLeader); return; }
+    const newTrick = [...curTrick, { dir, code }];
+    // Continue auto-play
+    setTimeout(() => autoPlayToSouth(doneTricks, curLeader, newTrick), 0);
+  }
+
+  function handleSouthCard(code) {
+    if (playFeedback) return;
+    const tIdx = tricksDone.length;
+    const pbnTrick = board.play[tIdx] || [];
+    const pbnOrder = ['W','N','E','S'];
+    const southPbnIdx = pbnOrder.indexOf('S');
+    const expected = pbnTrick[southPbnIdx];
+    const correct = code === expected;
+    addScore(correct);
+
+    const comment = board.playComments[tIdx] || null;
+
+    if (correct) {
+      setPlayFeedback({ correct: true, msg: comment || 'Correct!', key: tIdx });
+    } else {
+      setPlayFeedback({ correct: false, msg: `De optimale kaart was ${cardDisplay(expected)}. ${comment || ''}`, key: tIdx });
+    }
+
+    // Complete trick with the played card (or expected card)
+    const playCode = correct ? code : expected;
+    const newPlayed = new Set(playedSet); newPlayed.add(playCode);
+    setPlayedSet(newPlayed);
+
+    const dirs = ['N','W','E','S'];
+    const li = dirs.indexOf(currentLeader);
+    const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+    // Fill in the remaining cards after South
+    const southPosInOrder = order.indexOf('S');
+    const pbnCards = pbnOrder.map(d => {
+      const pi2 = pbnOrder.indexOf(d);
+      return d === 'S' ? playCode : (pbnTrick[pi2] || '??');
+    });
+    // Build trick in leader order
+    const trickInOrder = order.map(d => {
+      const pi2 = pbnOrder.indexOf(d);
+      return { dir: d, code: pbnCards[pi2] };
+    });
+
+    const allCards = trickInOrder.map(c => c.code);
+    const winner = trickWinner(allCards, currentLeader);
+    const newDone = [...tricksDone, { cards: trickInOrder, winner, leader: currentLeader, comment }];
+
+    setCurrentTrick(trickInOrder);
+    setAwaitingNext(true);
+
+    // After user acknowledges, continue
+    setTimeout(() => {}, 0);
+    // Store what we need
+    window._pendingTrick = { newDone, nextLeader: winner, playCode };
+  }
+
+  function continueAfterPlay() {
+    const { newDone, nextLeader, playCode } = window._pendingTrick || {};
+    setPlayFeedback(null);
+    setAwaitingNext(false);
+
+    const np = new Set(playedSet); np.add(playCode);
+    setPlayedSet(np);
+
+    if (!newDone) { setPhase('done'); return; }
+
+    if (newDone.length >= board.play.length) {
+      setTricksDone(newDone);
+      setPhase('done');
+    } else {
+      autoPlayToSouth(newDone, nextLeader, []);
+    }
+  }
+
+  // Get South's remaining cards
+  const southHand = board.hands['S'] || { S:[], H:[], D:[], C:[] };
+  const southCards = useMemo(() => {
+    const cards = [];
+    ['S','H','D','C'].forEach(suit => {
+      (southHand[suit] || []).forEach(r => {
+        const code = suit+r;
+        cards.push({ code, suit, rank: r, played: playedSet.has(code) });
+      });
+    });
+    return cards;
+  }, [southHand, playedSet]);
+
+  // Last bid value for keyboard
+  const lastRealBid = useMemo(() => {
+    for (let i = auctionHistory.length - 1; i >= 0; i--) {
+      const b = auctionHistory[i];
+      if (b !== 'Pass' && b !== 'Pas' && b !== 'X' && b !== 'Dbl' && b !== 'XX' && b !== 'Rdbl') return b;
+    }
+    return null;
+  }, [auctionHistory]);
+
+  const { display: contractDisplay } = parseContract(board.contract);
+
+  // Build bidding table for display
+  function renderBidTable() {
+    const dirs = ['W','N','E','S'];
+    const di = ['N','W','E','S'].indexOf(board.auctionDealer);
+    // Build grid: offset first row
+    const offset = ['W','N','E','S'].indexOf(board.auctionDealer);
+    // dirs in table: W N E S
+    const colOrder = ['W','N','E','S'];
+    const dealerCol = colOrder.indexOf(board.auctionDealer);
+    const cells = [];
+    // pad before dealer
+    for (let i = 0; i < dealerCol; i++) cells.push(null);
+    auctionHistory.forEach(b => cells.push(b));
+    // pad to multiple of 4
+    while (cells.length % 4 !== 0) cells.push(null);
+    const rows = [];
+    for (let r = 0; r < cells.length; r += 4) rows.push(cells.slice(r, r+4));
+
+    return (
+      <table className="bid-table">
+        <thead>
+          <tr>{colOrder.map(d => <th key={d}>{DIR_NL[d][0]}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, ri) => (
+            <tr key={ri}>
+              {row.map((bid, ci) => {
+                const { text, color } = bidDisplay(bid);
+                const isCurrent = ri * 4 + ci === auctionHistory.length - 1;
+                return (
+                  <td key={ci} className={isCurrent ? 'bid-current' : ''}>
+                    {bid !== null ? <span style={{color}}>{text}</span> : ''}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          {auctionHistory.length < board.auction.length && (
+            <tr>
+              {colOrder.map((d, ci) => {
+                const isActive = d === currentBidderDir;
+                return <td key={ci} className={isActive ? 'bid-current' : ''}>{isActive ? '?' : ''}</td>;
+              })}
+            </tr>
+          )}
+        </tbody>
+      </table>
+    );
+  }
+
+  // Render current trick
+  function renderTrickDisplay() {
+    const dirPos = { N:[1,0], W:[0,1], E:[2,1], S:[1,2] };
+    const cells = Array(9).fill(null);
+    // Show played cards in current trick
+    const display = awaitingNext && window._pendingTrick ? window._pendingTrick.newDone[window._pendingTrick.newDone.length-1]?.cards || currentTrick : currentTrick;
+    display.forEach(({dir, code}) => {
+      const [col, row] = dirPos[dir];
+      const winner = awaitingNext && window._pendingTrick?.newDone?.length 
+        ? window._pendingTrick.newDone[window._pendingTrick.newDone.length-1]?.winner 
+        : null;
+      cells[row*3+col] = { dir, code, isWinner: winner === dir };
+    });
+    const dirLabels = { N:'N', W:'W', E:'O', S:'Z' };
+    return (
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gridTemplateRows:'1fr 1fr 1fr',gap:6,minHeight:130,background:'#fffdf7',border:'1px solid var(--line)',borderRadius:3,padding:10,margin:'10px 0'}}>
+        {cells.map((cell, i) => (
+          <div key={i} style={{display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:3}}>
+            {cell ? (
+              <>
+                <span style={{fontSize:10,fontWeight:700,color:'var(--ink-faint)'}}>{dirLabels[cell.dir]}</span>
+                <span style={{
+                  fontSize:20, fontWeight:700,
+                  color: cell.isWinner ? '#fff' : SUIT_COL[cell.code[0]],
+                  background: cell.isWinner ? 'var(--gold)' : 'transparent',
+                  borderRadius: cell.isWinner ? 4 : 0,
+                  padding: cell.isWinner ? '2px 7px' : 0,
+                }}>{cardDisplay(cell.code)}</span>
+              </>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // ---- RENDER PHASES ----
+
+  if (phase === 'intro') return (
+    <div style={{padding:'0 0 120px'}}>
+      <div style={{background:'#fffdf7',border:'1px solid var(--line)',borderRadius:3,padding:16,marginBottom:12}}>
+        <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--ink-faint)',marginBottom:4}}>Spel {board.board}</div>
+        <div style={{fontFamily:'Cormorant Garamond,serif',fontSize:22,fontWeight:500,color:'var(--felt)',marginBottom:8}}>{board.event || 'Bridgeles'}</div>
+        <div style={{fontSize:13,color:'var(--ink-soft)',marginBottom:4}}>Contract: <strong>{contractDisplay}</strong> door {DIR_NL[board.declarer]}</div>
+        <div style={{fontSize:13,color:'var(--ink-soft)'}}>Kwetsbaar: {board.vulnerable}</div>
+      </div>
+
+      {board.description && (
+        <div className="feedback-info" style={{marginBottom:12}}>
+          <div className="fb-label">Leerdoel</div>
+          <div className="fb-text">{board.description}</div>
+        </div>
+      )}
+
+      {/* Hand diagram — E and W blind */}
+      <div className="hand-diagram">
+        <div/>
+        <div className="hand-cell"><HandView dir="N" hand={board.hands.N} /></div>
+        <div/>
+        <div className="hand-cell"><HandView dir="W" hand={board.hands.W} blind={true} /></div>
+        <div className="hand-center">
+          <div className="contract-badge">{contractDisplay}</div>
+        </div>
+        <div className="hand-cell"><HandView dir="E" hand={board.hands.E} blind={true} /></div>
+        <div/>
+        <div className="hand-cell"><HandView dir="S" hand={board.hands.S} /></div>
+        <div/>
+      </div>
+
+      <div className="quiz-bottom-nav">
+        <button className="btn sec" style={{flex:1}} onClick={onBack}>← Terug</button>
+        <button className="btn" style={{flex:2}} onClick={startBidding}>Start bieding →</button>
+      </div>
+    </div>
+  );
+
+  if (phase === 'bidding') return (
+    <div style={{paddingBottom:120}}>
+      <div className="question-box">
+        <div className="q-label">{isUserBidTurn ? 'Jouw beurt (Zuid)' : `${DIR_NL[currentBidderDir]} biedt…`}</div>
+        <div className="q-text">{isUserBidTurn ? 'Wat is jouw bod?' : ''}</div>
+      </div>
+
+      {renderBidTable()}
+
+      {bidFeedback && !awaitingNext && null}
+      {bidFeedback && (
+        <div className={bidFeedback.correct ? 'feedback-correct' : 'feedback-wrong'}>
+          <div className="fb-label">{bidFeedback.correct ? '✓ Correct' : '✗ Niet optimaal'}</div>
+          {bidFeedback.msg && <div className="fb-text">{bidFeedback.msg}</div>}
+        </div>
+      )}
+
+      {/* Note for current position */}
+      {board.notes[0] && (
+        <div className="feedback-info">
+          <div className="fb-label">Toelichting</div>
+          <div className="fb-text">{board.notes[0]}</div>
+        </div>
+      )}
+
+      {isUserBidTurn && !awaitingNext && (
+        <BidKeyboard onBid={handleUserBid} lastBid={lastRealBid} disabled={false} />
+      )}
+
+      <div className="quiz-bottom-nav">
+        <button className="btn sec" style={{flex:1}} onClick={() => { setPhase('intro'); setAuctionHistory([]); setBidFeedback(null); }}>← Terug</button>
+        {awaitingNext ? (
+          <button className="btn" style={{flex:2}} onClick={advanceAuction}>
+            {auctionHistory.length >= board.auction.length ? 'Naar uitspelen →' : 'Volgende bod →'}
+          </button>
+        ) : !isUserBidTurn ? (
+          <button className="btn" style={{flex:2}} onClick={advanceAuction}>Volgende →</button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  if (phase === 'opening_lead') return (
+    <div style={{paddingBottom:120}}>
+      <div style={{background:'#fffdf7',border:'1px solid var(--line)',borderRadius:3,padding:14,marginBottom:12}}>
+        <div style={{fontSize:12,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--ink-faint)',marginBottom:6}}>Eindcontract</div>
+        <div style={{fontSize:20,fontWeight:700,color:'var(--felt)',fontFamily:'Cormorant Garamond,serif'}}>{contractDisplay} door {DIR_NL[board.declarer]}</div>
+      </div>
+
+      <div className="hand-diagram">
+        <div/>
+        <div className="hand-cell"><HandView dir="N" hand={board.hands.N} /></div>
+        <div/>
+        <div className="hand-cell"><HandView dir="W" hand={board.hands.W} blind={true} /></div>
+        <div className="hand-center"><div className="contract-badge">{contractDisplay}</div></div>
+        <div className="hand-cell"><HandView dir="E" hand={board.hands.E} blind={true} /></div>
+        <div/>
+        <div className="hand-cell"><HandView dir="S" hand={board.hands.S} /></div>
+        <div/>
+      </div>
+
+      <div className="feedback-info">
+        <div className="fb-label">Opening lood</div>
+        <div className="fb-text">{DIR_NL[leader]} is aan uitkomen. Het eerste lood is: <strong style={{fontSize:18,color:SUIT_COL[board.play[0]?.[0]?.[0] || 'S']}}>{board.play[0] ? cardDisplay(board.play[0][['W','N','E','S'].indexOf(leader)]) : '?'}</strong></div>
+      </div>
+
+      <div className="quiz-bottom-nav">
+        <button className="btn sec" style={{flex:1}} onClick={() => setPhase('bidding')}>← Bieding</button>
+        <button className="btn" style={{flex:2}} onClick={startPlay}>Start het spel →</button>
+      </div>
+    </div>
+  );
+
+  if (phase === 'play') {
+    const tIdx = tricksDone.length;
+    const inTrickSoFar = currentTrick;
+    const southPos = (() => {
+      const dirs = ['N','W','E','S'];
+      const li = dirs.indexOf(currentLeader);
+      const order = [...dirs.slice(li), ...dirs.slice(0,li)];
+      return order.indexOf('S');
+    })();
+    const southMustPlay = inTrickSoFar.length === southPos;
+    const comment = board.playComments[tIdx];
+
+    return (
+      <div style={{paddingBottom:120}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <span style={{fontSize:12,fontWeight:600,color:'var(--ink-faint)'}}>Slag {tIdx+1} / {board.play.length}</span>
+          <span style={{fontSize:12,color:'var(--ink-faint)'}}>Score: {score.correct}/{score.total}</span>
+        </div>
+
+        {/* Dummy always visible after trick 1 */}
+        {tIdx >= 0 && (
+          <div className="dummy-hand">
+            <div className="dummy-title">Tafel — {DIR_NL[dummy]}</div>
+            <div className="dummy-suits">
+              {['S','H','D','C'].map(s => (
+                <div key={s} className="dummy-suit">
+                  <span className="dummy-suit-sym" style={{color:SUIT_COL[s]}}>{SUIT_SYM[s]}</span>
+                  <span className="dummy-suit-ranks" style={{color:SUIT_COL[s]}}>
+                    {(board.hands[dummy][s]||[]).map(r => {
+                      const played = playedSet.has(s+r);
+                      return <span key={r} style={{opacity:played?.3:1,textDecoration:played?'line-through':'none',marginRight:2}}>{RANK_D(r)}</span>;
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {renderTrickDisplay()}
+
+        {playFeedback && (
+          <div className={playFeedback.correct ? 'feedback-correct' : 'feedback-wrong'}>
+            <div className="fb-label">{playFeedback.correct ? '✓ Goede keuze' : '✗ Niet optimaal'}</div>
+            <div className="fb-text">{playFeedback.msg}</div>
+          </div>
+        )}
+
+        {!playFeedback && comment && (
+          <div className="feedback-info">
+            <div className="fb-label">Tip</div>
+            <div className="fb-text">{comment}</div>
+          </div>
+        )}
+
+        {southMustPlay && !playFeedback && (
+          <>
+            <div className="question-box">
+              <div className="q-label">Jouw beurt (Zuid)</div>
+              <div className="q-text">Welke kaart speel je?</div>
+            </div>
+            <div className="play-your-cards">
+              {['S','H','D','C'].map(suit =>
+                (southHand[suit]||[]).filter(r => !playedSet.has(suit+r)).map(r => {
+                  const code = suit+r;
+                  return (
+                    <button key={code} className="play-card-btn"
+                      style={{color:SUIT_COL[suit]}}
+                      onClick={() => handleSouthCard(code)}
+                    >
+                      {SUIT_SYM[suit]}{RANK_D(r)}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+
+        <div className="quiz-bottom-nav">
+          <button className="btn sec" style={{flex:1}} onClick={() => setPhase('intro')}>← Opnieuw</button>
+          {(awaitingNext || !southMustPlay) && !playFeedback && (
+            <button className="btn" style={{flex:2}} onClick={() => autoPlayToSouth(tricksDone, currentLeader, currentTrick)}>
+              Volgende kaart →
+            </button>
+          )}
+          {playFeedback && (
+            <button className="btn" style={{flex:2}} onClick={continueAfterPlay}>
+              {tricksDone.length + 1 >= board.play.length ? 'Afronden' : 'Volgende slag →'}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === 'done') return (
+    <div style={{paddingBottom:120}}>
+      <div style={{textAlign:'center',padding:'24px 0 16px'}}>
+        <div style={{fontSize:40,marginBottom:8}}>🎯</div>
+        <div style={{fontFamily:'Cormorant Garamond,serif',fontSize:26,fontWeight:500,color:'var(--felt)',marginBottom:4}}>Spel voltooid</div>
+        <div style={{fontSize:13,color:'var(--ink-faint)'}}>Spel {board.board} — {contractDisplay} door {DIR_NL[board.declarer]}</div>
+      </div>
+
+      <div className="score-grid">
+        <div className="score-cell">
+          <div className="sc-num">{score.correct}</div>
+          <div className="sc-lbl">Correct</div>
+        </div>
+        <div className="score-cell">
+          <div className="sc-num">{score.total}</div>
+          <div className="sc-lbl">Totaal vragen</div>
+        </div>
+      </div>
+
+      {board.notes && Object.keys(board.notes).length > 0 && (
+        <div className="feedback-info" style={{marginBottom:12}}>
+          <div className="fb-label">Analyse</div>
+          {Object.entries(board.notes).sort(([a],[b])=>parseInt(a)-parseInt(b)).map(([k,v]) => (
+            <div key={k} className="fb-text" style={{marginBottom:6}}>{v}</div>
+          ))}
+        </div>
+      )}
+
+      <div className="quiz-bottom-nav">
+        <button className="btn sec" style={{flex:1}} onClick={() => { setPhase('intro'); setTricksDone([]); setPlayedSet(new Set()); setScore({correct:0,total:0}); setAuctionHistory([]); }}>↺ Herspeel</button>
+        {hasNext && <button className="btn" style={{flex:2}} onClick={onNext}>Volgend spel →</button>}
+        {!hasNext && <button className="btn" style={{flex:2}} onClick={onBack}>← Naar overzicht</button>}
+      </div>
+    </div>
+  );
+
+  return null;
+}
+
+// ===================================================
+// LESSEN TAB
+// ===================================================
+function LessenTab({ accessToken, driveCall }) {
+  const [boards, setBoards] = useState([]);
+  const [filename, setFilename] = useState('');
+  const [activeIdx, setActiveIdx] = useState(null);
+  const [drag, setDrag] = useState(false);
+  const [driveFiles, setDriveFiles] = useState([]);
+  const [loadingDrive, setLoadingDrive] = useState(false);
+  const [error, setError] = useState(null);
+  const fileRef = useRef();
+
+  // Load from Drive if connected
+  useEffect(() => {
+    if (!accessToken || !driveCall) return;
+    setLoadingDrive(true);
+    driveCall(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent("name contains '.pbn' and trashed=false")}&fields=${encodeURIComponent('files(id,name,modifiedTime)')}&pageSize=50&orderBy=modifiedTime+desc`)
+      .then(data => setDriveFiles(data.files || []))
+      .catch(() => setDriveFiles([]))
+      .finally(() => setLoadingDrive(false));
+  }, [accessToken]);
+
+  async function loadDriveFile(file) {
+    try {
+      const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+      const text = await resp.text();
+      const parsed = parsePbn(text);
+      setBoards(parsed);
+      setFilename(file.name);
+      setActiveIdx(null);
+    } catch(e) { setError('Laden mislukt: ' + e.message); }
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const parsed = parsePbn(e.target.result);
+      setBoards(parsed);
+      setFilename(file.name);
+      setActiveIdx(null);
+    };
+    reader.readAsText(file);
+  }
+
+  function handleDrop(e) {
+    e.preventDefault(); setDrag(false);
+    const file = e.dataTransfer.files[0];
+    if (file) loadFile(file);
+  }
+
+  if (activeIdx !== null && boards[activeIdx]) return (
+    <div>
+      <div className="quiz-header">
+        <div className="qh-top">{filename} · Spel {boards[activeIdx].board}</div>
+        <div className="qh-title">{boards[activeIdx].event || 'Bridgeles'}</div>
+        <div className="quiz-progress">
+          <div className="quiz-progress-bar" style={{width:`${((activeIdx+1)/boards.length)*100}%`}}/>
+        </div>
+      </div>
+      <div className="lessen-wrap">
+        <QuizScreen
+          board={boards[activeIdx]}
+          onBack={() => setActiveIdx(null)}
+          onNext={() => setActiveIdx(i => Math.min(i+1, boards.length-1))}
+          hasNext={activeIdx < boards.length - 1}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="lessen-wrap">
+      <div style={{marginBottom:20}}>
+        <div className="card-title" style={{marginBottom:4}}>Lessen & Quiz</div>
+        <div className="card-sub">Laad een PBN-bestand en oefen bieding en uitspelen</div>
+      </div>
+
+      {/* Upload */}
+      <div
+        className={`upload-zone ${drag ? 'drag' : ''}`}
+        onClick={() => fileRef.current.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={handleDrop}
+        style={{marginBottom:16}}
+      >
+        <div className="icon">📂</div>
+        <p>Tik om een PBN-bestand te kiezen</p>
+        <div className="hint">of sleep een bestand hierheen</div>
+        <input ref={fileRef} type="file" accept=".pbn,.txt" style={{display:'none'}} onChange={e => loadFile(e.target.files[0])} />
+      </div>
+
+      {/* Drive files */}
+      {accessToken && (
+        <div style={{marginBottom:20}}>
+          <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--ink-faint)',marginBottom:8}}>PBN-bestanden in Google Drive</div>
+          {loadingDrive && <div style={{color:'var(--ink-faint)',fontSize:13}}>Laden…</div>}
+          {!loadingDrive && driveFiles.length === 0 && <div style={{color:'var(--ink-faint)',fontSize:13}}>Geen PBN-bestanden gevonden</div>}
+          <div style={{display:'flex',flexDirection:'column',gap:6}}>
+            {driveFiles.map(f => (
+              <button key={f.id} className="btn sec" style={{justifyContent:'flex-start',fontSize:12}} onClick={() => loadDriveFile(f)}>
+                📄 {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {error && <div className="status err">{error}</div>}
+
+      {boards.length > 0 && (
+        <>
+          <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--ink-faint)',marginBottom:8}}>
+            {filename} · {boards.length} spel{boards.length !== 1 ? 'len' : ''}
+          </div>
+          <div className="spel-list">
+            {boards.map((b, i) => {
+              const { display } = parseContract(b.contract);
+              return (
+                <div key={i} className="spel-item" onClick={() => setActiveIdx(i)}>
+                  <div className="spel-nr">Spel {b.board}</div>
+                  <div className="spel-title">{b.event || b.description?.slice(0,60) || `Spel ${b.board}`}</div>
+                  <div className="spel-contract">{display} door {DIR_NL[b.declarer]} · {b.vulnerable}</div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ===================================================
+// ORIGINAL APP (Generator)
+// ===================================================
+function extractBoards(pbnText) {
+  const regex = /\[Board\s+"[^"]*"\]/g;
+  const matches = [...pbnText.matchAll(regex)];
+  if (matches.length === 0) return { preambleTags: {}, boards: [] };
+  const preamble = pbnText.substring(0, matches[0].index);
+  const preambleTags = {};
+  [...preamble.matchAll(/\[(\w+)\s+"([^"]*)"\]/g)].forEach(m => { preambleTags[m[1]] = m[2]; });
+  const boards = [];
+  for (let i = 0; i < matches.length; i++) {
+    const start = matches[i].index;
+    const end = i + 1 < matches.length ? matches[i + 1].index : pbnText.length;
+    boards.push(pbnText.substring(start, end).trim());
+  }
+  return { preambleTags, boards };
+}
+
+function combinePbn(files) {
+  const ts = new Date().toLocaleString('nl-NL');
+  let result = `% PBN 2.1\n% Bridge Competitie Generator — gegenereerd ${ts}\n% Bron-bestanden:\n`;
+  files.forEach(f => { result += `%   • ${f.name} (${f.category})\n`; });
+  result += '\n';
+  const allBoards = [];
+  for (const file of files) {
+    const { preambleTags, boards } = extractBoards(file.content);
+    for (const boardText of boards) allBoards.push({ text: boardText, inherited: preambleTags, source: file.name });
+  }
+  const inheritKeys = ['Event', 'Site', 'Date', 'West', 'North', 'East', 'South', 'Scoring'];
+  allBoards.forEach((board, idx) => {
+    const newNum = idx + 1;
+    let text = board.text.replace(/\[Board\s+"[^"]*"\]/, `[Board "${newNum}"]`);
+    const presentTags = new Set();
+    [...text.matchAll(/\[(\w+)\s+"[^"]*"\]/g)].forEach(m => presentTags.add(m[1]));
+    const toPrepend = [];
+    for (const k of inheritKeys) {
+      if (!presentTags.has(k) && board.inherited[k] !== undefined) toPrepend.push(`[${k} "${board.inherited[k]}"]`);
+    }
+    if (toPrepend.length > 0) text = toPrepend.join('\n') + '\n' + text;
+    result += text + '\n\n';
+  });
+  return result;
+}
+
+async function uploadToDrive(name, content, parentId, token) {
+  const boundary = '-------bridge_app_boundary_' + Date.now();
+  const delimiter = `\r\n--${boundary}\r\n`;
+  const closeDelim = `\r\n--${boundary}--`;
+  const metadata = { name, parents: [parentId], mimeType: 'text/plain' };
+  const body = delimiter + 'Content-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + delimiter + 'Content-Type: text/plain; charset=UTF-8\r\n\r\n' + content + closeDelim;
+  const resp = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body
+  });
+  if (!resp.ok) { const text = await resp.text(); throw new Error(`Upload mislukt (${resp.status}): ${text.substring(0, 200)}`); }
+  return resp.json();
+}
+
+function Suits() {
+  return <div style={{display:'flex',justifyContent:'center',gap:14,color:'var(--felt)',fontSize:18,marginBottom:12,opacity:.55}}>
+    <span>♠</span><span style={{color:'var(--burgundy)'}}>♥</span><span style={{color:'var(--burgundy)'}}>♦</span><span>♣</span>
+  </div>;
+}
+
+function Settings({ config, onSave, onCancel, canCancel }) {
+  const [clientId, setClientId] = useState(config.clientId || '');
+  const [rootFolderId, setRootFolderId] = useState(config.rootFolderId || '');
+  const [outputFolderId, setOutputFolderId] = useState(config.outputFolderId || '');
+  const valid = clientId.trim() && rootFolderId.trim() && outputFolderId.trim();
+  return (
+    <div className="card">
+      <h2 className="card-title">Instellingen</h2>
+      <p className="card-sub">Deze gegevens worden lokaal opgeslagen in je browser.</p>
+      <label className="field"><span className="lbl">Google OAuth Client ID</span><input type="text" value={clientId} onChange={e => setClientId(e.target.value)} placeholder="123456789-abc...apps.googleusercontent.com"/><span className="hint">Te vinden in Google Cloud Console → APIs &amp; Services → Credentials</span></label>
+      <label className="field"><span className="lbl">Root folder ID (bridge-bibliotheek)</span><input type="text" value={rootFolderId} onChange={e => setRootFolderId(e.target.value)} placeholder="1a2B3c4D..."/><span className="hint">Open de map in Google Drive. ID staat in de URL na /folders/</span></label>
+      <label className="field"><span className="lbl">Output folder ID</span><input type="text" value={outputFolderId} onChange={e => setOutputFolderId(e.target.value)} placeholder="1a2B3c4D..."/><span className="hint">Submap waar competities worden geplaatst</span></label>
+      <div className="row" style={{marginTop:20}}>
+        <button className="btn" disabled={!valid} onClick={() => onSave({ clientId: clientId.trim(), rootFolderId: rootFolderId.trim(), outputFolderId: outputFolderId.trim() })}>Opslaan</button>
+        {canCancel && <button className="btn sec" onClick={onCancel}>Annuleren</button>}
+      </div>
+    </div>
+  );
+}
+
+function TreeNode({ node, selected, onToggle, expanded, onExpand, depth = 0 }) {
+  const allIds = useMemo(() => { const c = (n) => [n.id, ...n.children.flatMap(c)]; return c(node); }, [node]);
+  const allFiles = useMemo(() => { const c = (n) => [...n.files, ...n.children.flatMap(c)]; return c(node); }, [node]);
+  const isOpen = expanded.has(node.id);
+  const isChecked = selected.has(node.id);
+  const isPartial = useMemo(() => { if (isChecked) return false; return allIds.some(id => selected.has(id)); }, [allIds, selected, isChecked]);
+  const hasChildren = node.children.length > 0;
+  return (
+    <div className="tree-node">
+      <div className="tree-row" onClick={(e) => { if (e.target.closest('.chk')) return; if (hasChildren) onExpand(node.id); }}>
+        <span className={`arrow ${isOpen ? 'open' : ''}`} style={{visibility: hasChildren ? 'visible' : 'hidden'}}>▶</span>
+        <div className={`chk ${isChecked ? 'checked' : ''} ${isPartial ? 'partial' : ''}`} onClick={(e) => { e.stopPropagation(); onToggle(node, !isChecked); }} role="checkbox" aria-checked={isChecked}/>
+        <span className="name">{node.name}</span>
+        <span className="count">{node.files.length > 0 && `${node.files.length} spel${node.files.length === 1 ? '' : 'len'}`}{hasChildren && allFiles.length > node.files.length && ` · ${allFiles.length} totaal`}</span>
+      </div>
+      {hasChildren && isOpen && (
+        <div className="tree-children">
+          {node.children.map(child => <TreeNode key={child.id} node={child} selected={selected} onToggle={onToggle} expanded={expanded} onExpand={onExpand} depth={depth+1}/>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GeneratorTab({ accessToken, connectGoogle, disconnectGoogle, gisLoaded, config, setShowSettings }) {
+  const [tree, setTree] = useState(null);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [selected, setSelected] = useState(new Set());
+  const [expanded, setExpanded] = useState(new Set());
+  const [numGames, setNumGames] = useState(12);
+  const [generating, setGenerating] = useState(false);
+  const [progress, setProgress] = useState([]);
+  const [error, setError] = useState(null);
+  const [lastResult, setLastResult] = useState(null);
+
+  const driveCall = useCallback(async (url, options = {}) => {
+    const resp = await fetch(url, { ...options, headers: { 'Authorization': `Bearer ${accessToken}`, ...(options.headers || {}) } });
+    if (!resp.ok) { const text = await resp.text(); throw new Error(`Drive (${resp.status}): ${text.substring(0, 150)}`); }
+    return resp.json();
+  }, [accessToken]);
+
+  const listChildren = useCallback(async (folderId) => {
+    const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+    const fields = encodeURIComponent('files(id,name,mimeType,size)');
+    const data = await driveCall(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=1000&orderBy=name`);
+    return data.files || [];
+  }, [driveCall]);
+
+  const buildTree = useCallback(async (folderId, name) => {
+    const children = await listChildren(folderId);
+    const subfolders = children.filter(c => c.mimeType === 'application/vnd.google-apps.folder');
+    const files = children.filter(c => c.mimeType !== 'application/vnd.google-apps.folder' && c.name.toLowerCase().endsWith('.pbn'));
+    const node = { id: folderId, name, files, children: [] };
+    for (const sub of subfolders) node.children.push(await buildTree(sub.id, sub.name));
+    return node;
+  }, [listChildren]);
+
+  const loadTree = useCallback(async () => {
+    if (!config.rootFolderId || !accessToken) return;
+    setTreeLoading(true); setError(null);
+    try {
+      const rootInfo = await driveCall(`https://www.googleapis.com/drive/v3/files/${config.rootFolderId}?fields=id,name`);
+      const built = await buildTree(config.rootFolderId, rootInfo.name);
+      setTree(built); setExpanded(new Set([built.id]));
+    } catch (e) { setError(e.message); } finally { setTreeLoading(false); }
+  }, [config.rootFolderId, accessToken, driveCall, buildTree]);
+
+  useEffect(() => { if (accessToken && config.rootFolderId && !tree && !treeLoading) loadTree(); }, [accessToken, config.rootFolderId, tree, treeLoading, loadTree]);
+
+  const collectIds = (node) => [node.id, ...node.children.flatMap(collectIds)];
+  const toggleNode = (node, checked) => { const ids = collectIds(node); setSelected(prev => { const next = new Set(prev); if (checked) ids.forEach(id => next.add(id)); else ids.forEach(id => next.delete(id)); return next; }); };
+  const toggleExpand = (id) => { setExpanded(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); };
+  const expandAll = () => { if (!tree) return; setExpanded(new Set(collectIds(tree))); };
+  const collapseAll = () => { if (!tree) return; setExpanded(new Set([tree.id])); };
+  const selectAll = () => { if (!tree) return; setSelected(new Set(collectIds(tree))); };
+  const selectNone = () => setSelected(new Set());
+
+  const stats = useMemo(() => {
+    if (!tree) return { total: 0, available: 0 };
+    const walk = (n, a) => { if (selected.has(n.id)) a.available += n.files.length; n.children.forEach(c => walk(c, a)); return a; };
+    const total = (n) => n.files.length + n.children.reduce((s, c) => s + total(c), 0);
+    return { total: total(tree), available: walk(tree, { available: 0 }).available };
+  }, [tree, selected]);
+
+  const generate = async () => {
+    if (stats.available < numGames) { setError(`Te weinig bestanden (${stats.available}) voor ${numGames} spellen`); return; }
+    setGenerating(true); setProgress([]); setError(null); setLastResult(null);
+    const log = (msg, kind = '') => setProgress(p => [...p, { msg, kind }]);
+    try {
+      log('Inventariseren…');
+      const pool = [];
+      const walk = (n) => { if (selected.has(n.id)) n.files.forEach(f => pool.push({ ...f, category: n.name })); n.children.forEach(walk); };
+      walk(tree);
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+      const picked = shuffled.slice(0, numGames);
+      log(`${picked.length} bestanden gekozen`);
+      const downloads = [];
+      for (let i = 0; i < picked.length; i++) {
+        log(`Download ${i+1}/${picked.length}: ${picked[i].name}`);
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${picked[i].id}?alt=media`, { headers: { 'Authorization': `Bearer ${accessToken}` } });
+        if (!resp.ok) throw new Error(`Download mislukt (${resp.status})`);
+        downloads.push({ name: picked[i].name, category: picked[i].category, content: await resp.text() });
+      }
+      log('Samenvoegen…');
+      const combined = combinePbn(downloads);
+      const ts = new Date();
+      const stamp = `${ts.getFullYear()}-${String(ts.getMonth()+1).padStart(2,'0')}-${String(ts.getDate()).padStart(2,'0')}_${String(ts.getHours()).padStart(2,'0')}${String(ts.getMinutes()).padStart(2,'0')}`;
+      const filename = `Competitie_${numGames}sp_${stamp}.pbn`;
+      log(`Upload: ${filename}`);
+      const result = await uploadToDrive(filename, combined, config.outputFolderId, accessToken);
+      log(`Klaar — ${numGames} spellen samengevoegd`, 'done');
+      setLastResult({ id: result.id, name: filename, link: result.webViewLink });
+    } catch (e) { log(`Fout: ${e.message}`, 'error'); setError(e.message); } finally { setGenerating(false); }
+  };
+
+  return (
+    <div className="container">
+      <div className="header-bar">
+        <div className={`pill ${accessToken ? '' : 'disconnected'}`}>
+          <span className="dot"></span>
+          {accessToken ? 'Verbonden met Google Drive' : 'Niet verbonden'}
+        </div>
+        <div className="row">
+          {accessToken ? <button className="btn danger" onClick={disconnectGoogle}>Loskoppelen</button> : <button className="btn" onClick={connectGoogle} disabled={!gisLoaded}>{gisLoaded ? 'Verbinden met Google' : 'Laden…'}</button>}
+          <button className="btn sec" onClick={() => setShowSettings(true)}>Instellingen</button>
+        </div>
+      </div>
+
+      {!accessToken && <div className="card"><h2 className="card-title">Welkom terug</h2><p className="card-sub">Verbind met Google Drive om de bridge-bibliotheek te openen.</p><p style={{color:'var(--ink-soft)',fontSize:14}}>Bij de eerste keer inloggen toont Google een waarschuwing — klik op "Geavanceerd" en "Doorgaan".</p></div>}
+      {accessToken && treeLoading && <div className="card"><div className="empty-state"><div className="icon">♣</div><div>Bibliotheek wordt geladen…</div></div></div>}
+
+      {accessToken && tree && (
+        <>
+          <div className="card">
+            <h2 className="card-title">Systeemkaart</h2>
+            <p className="card-sub">Selecteer categorieën. {stats.available} van {stats.total} spellen beschikbaar.</p>
+            <details style={{marginBottom:14}}><summary>Snelacties</summary><div className="row" style={{marginTop:8}}><button className="btn sec" onClick={selectAll}>Alles</button><button className="btn sec" onClick={selectNone}>Niets</button><button className="btn sec" onClick={expandAll}>Uitklappen</button><button className="btn sec" onClick={collapseAll}>Inklappen</button><button className="btn sec" onClick={loadTree}>Vernieuwen</button></div></details>
+            <div className="tree"><TreeNode node={tree} selected={selected} onToggle={toggleNode} expanded={expanded} onExpand={toggleExpand}/></div>
+          </div>
+          <div className="card">
+            <h2 className="card-title">Aantal spellen</h2>
+            <p className="card-sub">Hoeveel willekeurige biedoefeningen?</p>
+            <div className="games-grid">{[3,6,12,24].map(n => <button key={n} className={`game-btn ${numGames===n?'active':''}`} onClick={() => setNumGames(n)}>{n}<span className="lbl-sub">spellen</span></button>)}</div>
+          </div>
+          <div className="card">
+            <h2 className="card-title">Genereren</h2>
+            <p className="card-sub">Maak een nieuwe PBN met {numGames} willekeurige spellen.</p>
+            <button className="btn" onClick={generate} disabled={generating || stats.available < numGames} style={{fontSize:14,padding:'13px 26px'}}>{generating ? 'Bezig…' : 'Competitie samenstellen'}</button>
+            {progress.length > 0 && <div className="progress">{progress.map((p,i) => <div key={i} className={`line ${p.kind}`}>{p.kind==='done'?'✓ ':p.kind==='error'?'✗ ':'· '}{p.msg}</div>)}</div>}
+            {lastResult && <div className="status ok"><strong>{lastResult.name}</strong> opgeslagen.{' '}{lastResult.link && <a href={lastResult.link} target="_blank" rel="noopener noreferrer" style={{color:'var(--success)',textDecoration:'underline'}}>Openen in Drive ↗</a>}</div>}
+          </div>
+        </>
+      )}
+      {error && <div className="status err">{error}</div>}
+      <div className="footnote">♠ ♥ ♦ ♣</div>
+    </div>
+  );
+}
+
+// ===================================================
+// ROOT APP
+// ===================================================
+function App() {
+  const [activeTab, setActiveTab] = useState('generator');
+  const [config, setConfig] = useState(() => {
+    try { const s = localStorage.getItem('bridgeAppConfig'); return s ? JSON.parse(s) : { clientId:'', rootFolderId:'', outputFolderId:'' }; }
+    catch { return { clientId:'', rootFolderId:'', outputFolderId:'' }; }
+  });
+  const [showSettings, setShowSettings] = useState(!config.clientId);
+  const [accessToken, setAccessToken] = useState(null);
+  const tokenClientRef = useRef(null);
+  const [gisLoaded, setGisLoaded] = useState(false);
+
+  useEffect(() => {
+    if (window.google?.accounts?.oauth2) { setGisLoaded(true); return; }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true; script.defer = true;
+    script.onload = () => setGisLoaded(true);
+    document.body.appendChild(script);
+  }, []);
+
+  useEffect(() => {
+    if (!gisLoaded || !config.clientId) return;
+    try {
+      tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
+        client_id: config.clientId,
+        scope: 'https://www.googleapis.com/auth/drive',
+        callback: (resp) => { if (resp.error) return; setAccessToken(resp.access_token); }
+      });
+    } catch(e) {}
+  }, [gisLoaded, config.clientId]);
+
+  const saveConfig = (newConfig) => {
+    setConfig(newConfig); localStorage.setItem('bridgeAppConfig', JSON.stringify(newConfig));
+    setShowSettings(false);
+    if (accessToken && newConfig.clientId !== config.clientId) { setAccessToken(null); }
+  };
+  const connectGoogle = () => { if (tokenClientRef.current) tokenClientRef.current.requestAccessToken({ prompt:'consent' }); };
+  const disconnectGoogle = () => {
+    if (accessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(accessToken, () => {});
+    setAccessToken(null);
+  };
+
+  const driveCall = useCallback(async (url, options = {}) => {
+    const resp = await fetch(url, { ...options, headers: { 'Authorization': `Bearer ${accessToken}`, ...(options.headers||{}) } });
+    if (!resp.ok) { const text = await resp.text(); throw new Error(`Drive (${resp.status}): ${text.substring(0,150)}`); }
+    return resp.json();
+  }, [accessToken]);
+
+  if (showSettings) return (
+    <div>
+      <nav className="app-nav"><button className="nav-tab active">⚙ Instellingen</button></nav>
+      <div className="container"><Settings config={config} onSave={saveConfig} onCancel={() => setShowSettings(false)} canCancel={!!config.clientId}/></div>
+    </div>
+  );
+
+  return (
+    <div>
+      <nav className="app-nav">
+        <button className={`nav-tab ${activeTab==='generator'?'active':''}`} onClick={() => setActiveTab('generator')}>♣ Competitie</button>
+        <button className={`nav-tab ${activeTab==='lessen'?'active':''}`} onClick={() => setActiveTab('lessen')}>♥ Lessen</button>
+        <button className="nav-tab" onClick={() => setShowSettings(true)}>⚙</button>
+      </nav>
+      {activeTab === 'generator' && <GeneratorTab accessToken={accessToken} connectGoogle={connectGoogle} disconnectGoogle={disconnectGoogle} gisLoaded={gisLoaded} config={config} setShowSettings={setShowSettings}/>}
+      {activeTab === 'lessen' && <LessenTab accessToken={accessToken} driveCall={accessToken ? driveCall : null}/>}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
