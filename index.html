@@ -823,7 +823,17 @@ function UitspelenTab({ board }) {
           <div className="fb-text">{board.notes[1]||board.notes[2]||board.description}</div>
         </div>
       )}
-      {atEnd && (
+      {total===0 && (
+        <div className="fb wrong">
+          <div className="fb-lbl">Geen speelverloop in dit spel</div>
+          <div className="fb-text">
+            Dit spel bevat geen <strong>[Play]</strong>-blok, dus er zijn geen gespeelde kaarten om
+            doorheen te navigeren en de analysebalken blijven leeg. Laad een PBN-bestand met een
+            uitgespeeld verloop om de replay te gebruiken.
+          </div>
+        </div>
+      )}
+      {atEnd && total>0 && (
         <div className="fb info">
           <div className="fb-lbl">Einde van het spel</div>
           <div className="fb-text">Alle {board.play.length} slagen gespeeld. Gebruik ◀ om terug te gaan.</div>
